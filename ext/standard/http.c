@@ -162,6 +162,9 @@ PHPAPI void php_url_encode_hash_ex(HashTable *ht, smart_str *formstr,
 				php_error_docref(NULL, E_DEPRECATED,
 					"object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated,"
 					" instead the $data argument should be preprocessed with get_object_vars()");
+				if (UNEXPECTED(EG(exception))) {
+					return;
+				}
 			}
 			zend_string *new_prefix;
 			if (key) {
@@ -218,6 +221,9 @@ PHPAPI void php_url_encode_hash_ex(HashTable *ht, smart_str *formstr,
 				key_prefix,
 				arg_sep);
 		}
+		if (UNEXPECTED(EG(exception))) {
+			return;
+		}
 	} ZEND_HASH_FOREACH_END();
 }
 /* }}} */
@@ -248,9 +254,16 @@ PHP_FUNCTION(http_build_query)
 		}
 		php_error_docref(NULL, E_DEPRECATED,
 			"Passing an object for argument #1 $data to http_build_query() is deprecated, call get_object_vars() first instead");
+		if (UNEXPECTED(EG(exception))) {
+			RETURN_THROWS();
+		}
 	}
 
 	php_url_encode_hash_ex(HASH_OF(formdata), &formstr, prefix, prefix_len, /* key_prefix */ NULL, (Z_TYPE_P(formdata) == IS_OBJECT ? formdata : NULL), arg_sep, (int)enc_type);
+	if (UNEXPECTED(EG(exception))) {
+		smart_str_free(&formstr);
+		RETURN_THROWS();
+	}
 
 	RETURN_STR(smart_str_extract(&formstr));
 }
